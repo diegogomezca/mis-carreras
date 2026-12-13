@@ -59,7 +59,7 @@ export const esquemaParcial = z.object({
 
 export const esquemaParciales = z
   .object({
-    fuente: z.enum(['gpx', 'tcx', 'fit', 'manual']),
+    fuente: z.enum(['gpx', 'tcx', 'fit', 'strava', 'manual']),
     distanciaRegistradaKm: z.number().positive().optional(),
     parciales: z.array(esquemaParcial).min(1, { error: 'hace falta al menos uno' }),
   })

@@ -44,7 +44,16 @@ const diferenciaGps =
   parciales?.distanciaRegistradaKm && Math.abs(parciales.distanciaRegistradaKm - distanciaOficialKm) / distanciaOficialKm > 0.005
     ? parciales.distanciaRegistradaKm
     : undefined;
-const etiquetaFuente = { gpx: 'archivo GPX', tcx: 'archivo TCX', fit: 'archivo FIT', manual: 'parciales escritos a mano' } as const;
+const etiquetaFuente = {
+  gpx: 'archivo GPX',
+  tcx: 'archivo TCX',
+  fit: 'archivo FIT',
+  strava: 'las vueltas de Strava',
+  manual: 'parciales escritos a mano',
+} as const;
+/** Desnivel de un tramo: la bajada solo si se conoce (Strava, por ejemplo, no la da). */
+const desnivel = (pos?: number, neg?: number) => (pos === undefined ? '—' : neg === undefined ? `↗ ${pos}` : `↗ ${pos} · ↘ ${neg}`);
+const sumar = (valores: Array<number | undefined>) => (valores.some((v) => v === undefined) ? undefined : valores.reduce<number>((s, v) => s + v!, 0));
 ---
 
 <section class="analisis" aria-labelledby="titulo-analisis">
@@ -120,7 +129,8 @@ const etiquetaFuente = { gpx: 'archivo GPX', tcx: 'archivo TCX', fit: 'archivo F
                       {formatRitmo(f.ritmoS)} /km · {formatDiferencia(f.diferenciaS)}
                       {f.desnivelPos !== undefined && (
                         <>
-                          <br />↗ {f.desnivelPos} m · ↘ {f.desnivelNeg ?? 0} m
+                          <br />
+                          {desnivel(f.desnivelPos, f.desnivelNeg)} m
                         </>
                       )}
                       {f.fcMedia !== undefined && (
@@ -164,11 +174,7 @@ const etiquetaFuente = { gpx: 'archivo GPX', tcx: 'archivo TCX', fit: 'archivo F
                   <td class={f.diferenciaS < -0.5 ? 'dif-rapida' : f.diferenciaS > 0.5 ? 'dif-lenta' : undefined}>
                     {formatDiferencia(f.diferenciaS)}
                   </td>
-                  {a.hayDesnivel && (
-                    <td>
-                      {f.desnivelPos !== undefined ? `↗ ${f.desnivelPos} · ↘ ${f.desnivelNeg ?? 0}` : '—'}
-                    </td>
-                  )}
+                  {a.hayDesnivel && <td>{desnivel(f.desnivelPos, f.desnivelNeg)}</td>}
                   {a.hayFc && <td>{f.fcMedia ?? '—'}</td>}
                 </tr>
               ))}
@@ -181,8 +187,7 @@ const etiquetaFuente = { gpx: 'archivo GPX', tcx: 'archivo TCX', fit: 'archivo F
                 <td />
                 {a.hayDesnivel && (
                   <td>
-                    ↗ {a.filas.reduce((s, f) => s + (f.desnivelPos ?? 0), 0)} · ↘{' '}
-                    {a.filas.reduce((s, f) => s + (f.desnivelNeg ?? 0), 0)}
+                    {desnivel(sumar(a.filas.map((f) => f.desnivelPos)), sumar(a.filas.map((f) => f.desnivelNeg)))}
                   </td>
                 )}
                 {a.hayFc && <td />}

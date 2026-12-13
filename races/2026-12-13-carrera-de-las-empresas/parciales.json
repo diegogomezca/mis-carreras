@@ -1,0 +1,76 @@
+{
+  "fuente": "strava",
+  "distanciaRegistradaKm": 9.893,
+  "parciales": [
+    {
+      "km": 1,
+      "distanciaM": 1000,
+      "tiempoS": 298,
+      "desnivelPos": 21,
+      "fcMedia": 134
+    },
+    {
+      "km": 2,
+      "distanciaM": 1000,
+      "tiempoS": 288,
+      "desnivelPos": 16,
+      "fcMedia": 151
+    },
+    {
+      "km": 3,
+      "distanciaM": 1000,
+      "tiempoS": 272,
+      "desnivelPos": 9,
+      "fcMedia": 155
+    },
+    {
+      "km": 4,
+      "distanciaM": 1000,
+      "tiempoS": 270,
+      "desnivelPos": 5,
+      "fcMedia": 154
+    },
+    {
+      "km": 5,
+      "distanciaM": 1000,
+      "tiempoS": 262,
+      "desnivelPos": 0,
+      "fcMedia": 158
+    },
+    {
+      "km": 6,
+      "distanciaM": 1000,
+      "tiempoS": 272,
+      "desnivelPos": 0,
+      "fcMedia": 156
+    },
+    {
+      "km": 7,
+      "distanciaM": 1000,
+      "tiempoS": 265,
+      "desnivelPos": 0,
+      "fcMedia": 156
+    },
+    {
+      "km": 8,
+      "distanciaM": 1000,
+      "tiempoS": 270,
+      "desnivelPos": 10,
+      "fcMedia": 164
+    },
+    {
+      "km": 9,
+      "distanciaM": 1000,
+      "tiempoS": 272,
+      "desnivelPos": 9,
+      "fcMedia": 167
+    },
+    {
+      "km": 10,
+      "distanciaM": 892.5,
+      "tiempoS": 224,
+      "desnivelPos": 11,
+      "fcMedia": 166
+    }
+  ]
+}
