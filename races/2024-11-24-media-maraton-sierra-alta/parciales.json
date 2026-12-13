@@ -1,0 +1,182 @@
+{
+  "fuente": "gpx",
+  "distanciaRegistradaKm": 21.24,
+  "parciales": [
+    {
+      "km": 1,
+      "distanciaM": 1000,
+      "tiempoS": 301.9,
+      "desnivelPos": 5,
+      "desnivelNeg": 0,
+      "fcMedia": 147
+    },
+    {
+      "km": 2,
+      "distanciaM": 1000,
+      "tiempoS": 301.4,
+      "desnivelPos": 0,
+      "desnivelNeg": 2,
+      "fcMedia": 148
+    },
+    {
+      "km": 3,
+      "distanciaM": 1000,
+      "tiempoS": 300.8,
+      "desnivelPos": 0,
+      "desnivelNeg": 7,
+      "fcMedia": 149
+    },
+    {
+      "km": 4,
+      "distanciaM": 1000,
+      "tiempoS": 300.3,
+      "desnivelPos": 0,
+      "desnivelNeg": 4,
+      "fcMedia": 150
+    },
+    {
+      "km": 5,
+      "distanciaM": 1000,
+      "tiempoS": 299.7,
+      "desnivelPos": 4,
+      "desnivelNeg": 0,
+      "fcMedia": 151
+    },
+    {
+      "km": 6,
+      "distanciaM": 1000,
+      "tiempoS": 299.2,
+      "desnivelPos": 7,
+      "desnivelNeg": 0,
+      "fcMedia": 152
+    },
+    {
+      "km": 7,
+      "distanciaM": 1000,
+      "tiempoS": 298.7,
+      "desnivelPos": 2,
+      "desnivelNeg": 1,
+      "fcMedia": 153
+    },
+    {
+      "km": 8,
+      "distanciaM": 1000,
+      "tiempoS": 298.1,
+      "desnivelPos": 0,
+      "desnivelNeg": 6,
+      "fcMedia": 155
+    },
+    {
+      "km": 9,
+      "distanciaM": 1000,
+      "tiempoS": 318.1,
+      "desnivelPos": 29,
+      "desnivelNeg": 0,
+      "fcMedia": 162
+    },
+    {
+      "km": 10,
+      "distanciaM": 1000,
+      "tiempoS": 288.4,
+      "desnivelPos": 0,
+      "desnivelNeg": 33,
+      "fcMedia": 157
+    },
+    {
+      "km": 11,
+      "distanciaM": 1000,
+      "tiempoS": 296.5,
+      "desnivelPos": 7,
+      "desnivelNeg": 0,
+      "fcMedia": 158
+    },
+    {
+      "km": 12,
+      "distanciaM": 1000,
+      "tiempoS": 296,
+      "desnivelPos": 3,
+      "desnivelNeg": 0,
+      "fcMedia": 159
+    },
+    {
+      "km": 13,
+      "distanciaM": 1000,
+      "tiempoS": 295.5,
+      "desnivelPos": 0,
+      "desnivelNeg": 4,
+      "fcMedia": 160
+    },
+    {
+      "km": 14,
+      "distanciaM": 1000,
+      "tiempoS": 294.9,
+      "desnivelPos": 0,
+      "desnivelNeg": 6,
+      "fcMedia": 161
+    },
+    {
+      "km": 15,
+      "distanciaM": 1000,
+      "tiempoS": 294.4,
+      "desnivelPos": 1,
+      "desnivelNeg": 1,
+      "fcMedia": 162
+    },
+    {
+      "km": 16,
+      "distanciaM": 1000,
+      "tiempoS": 293.9,
+      "desnivelPos": 6,
+      "desnivelNeg": 0,
+      "fcMedia": 163
+    },
+    {
+      "km": 17,
+      "distanciaM": 1000,
+      "tiempoS": 286,
+      "desnivelPos": 5,
+      "desnivelNeg": 0,
+      "fcMedia": 164
+    },
+    {
+      "km": 18,
+      "distanciaM": 1000,
+      "tiempoS": 285.4,
+      "desnivelPos": 0,
+      "desnivelNeg": 2,
+      "fcMedia": 166
+    },
+    {
+      "km": 19,
+      "distanciaM": 1000,
+      "tiempoS": 284.9,
+      "desnivelPos": 0,
+      "desnivelNeg": 7,
+      "fcMedia": 167
+    },
+    {
+      "km": 20,
+      "distanciaM": 1000,
+      "tiempoS": 284.3,
+      "desnivelPos": 0,
+      "desnivelNeg": 3,
+      "fcMedia": 168
+    },
+    {
+      "km": 21,
+      "distanciaM": 1000,
+      "tiempoS": 283.8,
+      "desnivelPos": 4,
+      "desnivelNeg": 0,
+      "fcMedia": 169
+    },
+    {
+      "km": 22,
+      "distanciaM": 239.6,
+      "tiempoS": 67.9,
+      "desnivelPos": 2,
+      "desnivelNeg": 0,
+      "fcMedia": 168
+    }
+  ]
+}

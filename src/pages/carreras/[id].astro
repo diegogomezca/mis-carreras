@@ -1,0 +1,276 @@
+---
+// Detalle de una carrera: cabecera con el dorsal, datos, galería, comentario y navegación.
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Galeria from '../../components/Galeria.astro';
+import AnalisisKm from '../../components/AnalisisKm.astro';
+import { obtenerCarreras, url, urlCarrera, type Carrera } from '../../lib/carreras.ts';
+import { NOMBRE_TIPO, tonoDe } from '../../lib/estilo.ts';
+import { formatFecha, formatKm, formatRitmo, formatTiempo } from '../../lib/tiempo.ts';
+
+export async function getStaticPaths() {
+  const carreras = await obtenerCarreras(); // de la más reciente a la más antigua
+  return carreras.map((carrera, i) => ({
+    params: { id: carrera.id },
+    props: { carrera, masNueva: carreras[i - 1], masAntigua: carreras[i + 1] },
+  }));
+}
+
+interface Props {
+  carrera: Carrera;
+  masNueva?: Carrera;
+  masAntigua?: Carrera;
+}
+const { carrera, masNueva, masAntigua } = Astro.props;
+const { id, datos, parciales } = carrera;
+const { Content } = await render(carrera.entrada);
+const tono = tonoDe(carrera);
+
+// Totales que salen de los parciales (si los hay).
+const lista = parciales?.parciales ?? [];
+const desnivel = lista.some((p) => p.desnivelPos !== undefined)
+  ? lista.reduce((s, p) => s + (p.desnivelPos ?? 0), 0)
+  : undefined;
+const conFc = lista.filter((p) => p.fcMedia !== undefined);
+const fcMedia = conFc.length
+  ? Math.round(conFc.reduce((s, p) => s + p.fcMedia! * p.tiempoS, 0) / conFc.reduce((s, p) => s + p.tiempoS, 0))
+  : undefined;
+
+const datosPrincipales = [
+  { etiqueta: 'Distancia', valor: formatKm(datos.distanciaKm), unidad: 'km' },
+  { etiqueta: 'Tiempo', valor: formatTiempo(carrera.tiempoS), unidad: '' },
+  { etiqueta: 'Ritmo medio', valor: formatRitmo(carrera.ritmoS), unidad: '/km' },
+  ...(desnivel !== undefined ? [{ etiqueta: 'Desnivel +', valor: String(desnivel), unidad: 'm' }] : []),
+  ...(fcMedia !== undefined ? [{ etiqueta: 'FC media', valor: String(fcMedia), unidad: 'ppm' }] : []),
+];
+
+const imagenCompartir = await getImage({ src: datos.dorsal, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 });
+const descripcion = `${formatKm(datos.distanciaKm)} km en ${formatTiempo(carrera.tiempoS)} (${formatRitmo(carrera.ritmoS)} /km) · ${formatFecha(datos.fecha, 'larga')}, ${datos.lugar}`;
+---
+
+<Base titulo={datos.titulo} descripcion={descripcion} imagen={imagenCompartir.src}>
+  <main class="detalle" style={`--tono:${tono}`}>
+    <header class="cabecera">
+      <div class="contenedor">
+        <a class="volver" href={url(`/#ano-${carrera.ano}`)}>← Volver a {carrera.ano}</a>
+        <div class="cabecera__cuerpo">
+          <div class="dorsal" transition:name={`dorsal-${id}`}>
+            <Image
+              src={datos.dorsal}
+              alt={`Dorsal de ${datos.titulo}`}
+              width={560}
+              height={560}
+              fit="cover"
+              format="webp"
+              quality={80}
+              loading="eager"
+            />
+          </div>
+          <div class="cabecera__texto">
+            <ul class="chips" aria-label="Etiquetas">
+              <li>{NOMBRE_TIPO[datos.tipo]}</li>
+              {carrera.marca && <li class="chip--marca">★ Marca personal · {carrera.marca}</li>}
+              {datos.estado === 'dnf' && <li class="chip--dnf">No terminada</li>}
+            </ul>
+            <h1>{datos.titulo}</h1>
+            <p class="cuando">
+              <time datetime={datos.fecha}>{formatFecha(datos.fecha, 'larga')}</time> · {datos.lugar}
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="contenedor">
+      <dl class="datos">
+        {
+          datosPrincipales.map((d) => (
+            <div>
+              <dt>{d.etiqueta}</dt>
+              <dd>
+                {d.valor}
+                {d.unidad && <small>{d.unidad}</small>}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      {
+        datos.enlace && (
+          <p class="enlace">
+            <a href={datos.enlace} rel="noopener" target="_blank">Ver la actividad o la clasificación ↗</a>
+          </p>
+        )
+      }
+
+      <Galeria fotos={carrera.fotos} titulo={datos.titulo} />
+
+      {
+        carrera.entrada.body?.trim() && (
+          <section class="comentario" aria-labelledby="titulo-comentario">
+            <h2 id="titulo-comentario">Mis sensaciones</h2>
+            <div class="prosa">
+              <Content />
+            </div>
+          </section>
+        )
+      }
+
+      <AnalisisKm parciales={parciales} distanciaOficialKm={datos.distanciaKm} />
+
+      <nav class="vecinas" aria-label="Otras carreras">
+        {
+          masAntigua ? (
+            <a class="vecina vecina--antigua" href={urlCarrera(masAntigua.id)}>
+              <Image src={masAntigua.datos.dorsal} alt="" width={96} height={96} fit="cover" format="webp" />
+              <span>
+                <small>← Anterior</small>
+                {masAntigua.datos.titulo}
+              </span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          masNueva && (
+            <a class="vecina vecina--nueva" href={urlCarrera(masNueva.id)}>
+              <span>
+                <small>Siguiente →</small>
+                {masNueva.datos.titulo}
+              </span>
+              <Image src={masNueva.datos.dorsal} alt="" width={96} height={96} fit="cover" format="webp" />
+            </a>
+          )
+        }
+      </nav>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .cabecera {
+    padding: 1.5rem 0 2.5rem;
+    background:
+      radial-gradient(60rem 20rem at 20% 0%, color-mix(in srgb, var(--tono) 28%, transparent), transparent 70%);
+  }
+  .volver {
+    display: inline-block;
+    text-decoration: none;
+    font-weight: 600;
+    color: var(--tinta-suave);
+    padding: 0.25rem 0;
+  }
+  .volver:hover { color: var(--tono); }
+
+  .cabecera__cuerpo {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 3rem);
+    margin-top: 1.5rem;
+  }
+  .dorsal {
+    flex: none;
+    width: clamp(9rem, 28vw, 15rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid var(--tono);
+    box-shadow: var(--sombra);
+  }
+  .dorsal :global(img) { width: 100%; height: 100%; object-fit: cover; }
+
+  h1 { font-size: clamp(2rem, 6vw, 3.5rem); letter-spacing: -0.015em; }
+  .cuando { margin: 0.6rem 0 0; color: var(--tinta-suave); font-size: 1.1rem; }
+
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.75rem; padding: 0; }
+  .chips li {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--tono);
+  }
+  .chips .chip--marca { background: var(--oro); color: #3b2400; }
+  .chips .chip--dnf { background: #8d99ae; }
+
+  @media (max-width: 600px) {
+    .cabecera__cuerpo { flex-direction: column; align-items: flex-start; }
+  }
+
+  .datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .datos div {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 0.9rem 1rem;
+    border-top: 4px solid var(--tono);
+  }
+  .datos dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tinta-suave); }
+  .datos dd {
+    margin: 0.2rem 0 0;
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .datos small { font-family: var(--sans); font-size: 0.875rem; font-weight: 400; color: var(--tinta-suave); margin-left: 0.2rem; }
+  .enlace { margin: 1rem 0 0; }
+  .enlace a { color: var(--tono); font-weight: 600; }
+
+  .comentario { margin-top: 3rem; }
+  .comentario h2 { font-size: 1.75rem; margin-bottom: 0.75rem; }
+  .prosa { max-width: 42rem; font-size: 1.075rem; }
+  .prosa :global(p) { margin: 0 0 1rem; }
+  .prosa :global(blockquote) {
+    margin: 1.5rem 0;
+    padding: 0.25rem 0 0.25rem 1.25rem;
+    border-left: 4px solid var(--tono);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--tinta-suave);
+  }
+  .prosa :global(ul), .prosa :global(ol) { padding-left: 1.25rem; margin: 0 0 1rem; }
+  .prosa :global(li) { margin-bottom: 0.25rem; }
+  .prosa :global(a) { color: var(--tono); }
+  .prosa :global(img) { border-radius: var(--radio); }
+
+  .vecinas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--borde);
+  }
+  .vecina {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    padding: 0.6rem;
+    border-radius: var(--radio);
+    font-family: var(--serif);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .vecina:hover { background: var(--tarjeta); }
+  .vecina small { display: block; font-family: var(--sans); font-weight: 600; font-size: 0.8rem; color: var(--tinta-suave); margin-bottom: 0.15rem; }
+  .vecina :global(img) { width: 3.5rem; height: 3.5rem; border-radius: 50%; flex: none; object-fit: cover; }
+  .vecina--nueva { justify-content: flex-end; text-align: right; grid-column: 2; }
+  @media (max-width: 600px) {
+    .vecinas { grid-template-columns: 1fr; }
+    .vecina--nueva { grid-column: 1; }
+  }
+</style>

@@ -1,0 +1,9 @@
+# Saltos de línea LF en el repositorio, sea cual sea el sistema.
+* text=auto eol=lf
+# Binarios: imágenes y actividades FIT.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.fit binary

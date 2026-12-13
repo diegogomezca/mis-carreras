@@ -1,0 +1,64 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { config } from '../config.ts';
+import { url } from '../lib/carreras.ts';
+import '../styles/global.css';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+  /** Imagen para la vista previa al compartir (URL absoluta o ruta). */
+  imagen?: string;
+}
+const { titulo, descripcion = config.subtitulo, imagen } = Astro.props;
+const tituloCompleto = titulo ? `${titulo} · ${config.titulo}` : config.titulo;
+const imagenAbsoluta = imagen ? new URL(imagen, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    {imagenAbsoluta && <meta property="og:image" content={imagenAbsoluta} />}
+    <meta name="twitter:card" content={imagenAbsoluta ? 'summary_large_image' : 'summary'} />
+    <meta name="theme-color" content="#cfeaf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1b2a" media="(prefers-color-scheme: dark)" />
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <div id="contenido"><slot /></div>
+    <footer class="pie">
+      <p>Hecho a base de kilómetros · <a href={url('/')}>{config.titulo}</a></p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .saltar {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--tarjeta);
+    border-radius: 8px;
+    font-weight: 700;
+  }
+  .saltar:focus { top: 1rem; }
+  .pie {
+    text-align: center;
+    color: var(--tinta-suave);
+    font-size: 0.875rem;
+    padding: 4rem 1rem 3rem;
+  }
+</style>

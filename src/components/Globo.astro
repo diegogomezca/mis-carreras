@@ -1,0 +1,300 @@
+---
+// Un globo de la línea de tiempo: dorsal recortado + cesta (aerostático) o hilo (burbuja),
+// atado a la línea con una cuerda, y su tarjeta de vista previa.
+import { Image } from 'astro:assets';
+import type { Carrera } from '../lib/carreras.ts';
+import { urlCarrera } from '../lib/carreras.ts';
+import type { Posicion } from '../lib/linea.ts';
+import { azar } from '../lib/linea.ts';
+import { tonoDe } from '../lib/estilo.ts';
+import { formatFecha, formatKm, formatRitmo, formatTiempo } from '../lib/tiempo.ts';
+
+interface Props {
+  carrera: Carrera;
+  pos: Posicion;
+  estilo: 'aerostatico' | 'burbuja';
+  prioritario?: boolean;
+}
+const { carrera, pos, estilo, prioritario = false } = Astro.props;
+const { id, datos } = carrera;
+
+const tono = tonoDe(carrera);
+const r = azar(id + 'flotar');
+const idPrevia = `previa-${id}`;
+const href = urlCarrera(id);
+const etiqueta = `${datos.titulo}, ${formatKm(datos.distanciaKm)} km, ${formatFecha(datos.fecha, 'larga')}`;
+---
+
+<li
+  class:list={['item', `item--${pos.lado}`]}
+  style={`--s:${pos.tamano};--x:${pos.x};--y:${pos.y};--xm:${pos.xMovil};--ym:${pos.yMovil};--tono:${tono};--dur:${(5 + r * 3).toFixed(2)}s;--retraso:${(-r * 6).toFixed(2)}s`}
+  data-globo
+>
+  <span class="ancla" aria-hidden="true"></span>
+  <time class="fecha" datetime={datos.fecha} aria-hidden="true">{formatFecha(datos.fecha, 'sin-ano')}</time>
+  <span class="cuerda" aria-hidden="true"></span>
+
+  <a class:list={['globo', `globo--${estilo}`]} href={href} aria-label={etiqueta} aria-describedby={idPrevia}>
+    <span class="vela" transition:name={`dorsal-${id}`}>
+      <Image
+        src={datos.dorsal}
+        alt=""
+        width={320}
+        height={320}
+        fit="cover"
+        format="webp"
+        quality={75}
+        loading={prioritario ? 'eager' : 'lazy'}
+      />
+      {
+        estilo === 'aerostatico' ? (
+          <svg class="gajos" viewBox="0 0 100 108" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse cx="50" cy="54" rx="17" ry="56" />
+            <ellipse cx="50" cy="54" rx="36" ry="56" />
+          </svg>
+        ) : null
+      }
+    </span>
+    {
+      estilo === 'aerostatico' ? (
+        <svg class="cesta" viewBox="0 0 100 42" aria-hidden="true">
+          <path d="M31 0 H69 L62 9 H38 Z" fill="var(--tono)" />
+          <path d="M38 9 L42 28 M62 9 L58 28 M47 9 L47.5 28 M53 9 L52.5 28" stroke="#6b4a2b" stroke-width="1.2" />
+          <rect x="40" y="27" width="20" height="14" rx="2.5" fill="#9c6b3c" />
+          <path d="M40 32 H60 M40 36.5 H60" stroke="#6b4a2b" stroke-width="1" />
+        </svg>
+      ) : (
+        <svg class="hilo" viewBox="0 0 100 42" aria-hidden="true">
+          <path d="M46 0 L54 0 L50 5 Z" fill="var(--tono)" />
+          <path d="M50 5 C 44 14, 56 22, 50 30 S 47 38, 50 42" fill="none" stroke="var(--linea)" stroke-width="1.5" />
+        </svg>
+      )
+    }
+    {carrera.marca && <span class="marca" title={`Marca personal en ${carrera.marca}`}>★ MP</span>}
+    {datos.estado === 'dnf' && <span class="marca marca--dnf">DNF</span>}
+  </a>
+
+  <div class="previa" id={idPrevia} role="tooltip">
+    <p class="previa__titulo">{datos.titulo}</p>
+    <p class="previa__datos">
+      <span>{formatKm(datos.distanciaKm)} km</span> · <span>{formatFecha(datos.fecha)}</span>
+    </p>
+    <p class="previa__datos">
+      {formatTiempo(carrera.tiempoS)} · {formatRitmo(carrera.ritmoS)} /km
+      {carrera.marca && <strong class="previa__marca">{'\u00a0· MP '}{carrera.marca}</strong>}
+    </p>
+    <a class="previa__ir" href={href} tabindex="-1">Ver carrera →</a>
+  </div>
+</li>
+
+<style>
+  /* Posición: escritorio alterna lados de una línea central; móvil, línea a la izquierda. */
+  .item {
+    --S: calc(var(--s) * var(--escala) * 1rem);
+    --X: calc(var(--x) * 1rem);
+    --Y: calc(var(--y) * 1rem);
+    position: absolute;
+    top: var(--Y);
+    left: var(--eje);
+    width: 0;
+    height: 0;
+    list-style: none;
+  }
+  @media (max-width: 767px) {
+    .item { --X: calc(var(--xm) * 1rem); --Y: calc(var(--ym) * 1rem); }
+  }
+
+  .ancla {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--papel);
+    border: 3px solid var(--tono);
+  }
+  .fecha {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.6rem;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--tinta-suave);
+  }
+  .cuerda {
+    position: absolute;
+    top: -1px;
+    left: 7px;
+    width: calc(var(--X) + var(--S) / 2 - 7px);
+    border-top: 2px dashed var(--linea);
+  }
+
+  .globo {
+    position: absolute;
+    bottom: 0;
+    left: var(--X);
+    width: var(--S);
+    height: calc(var(--S) * 1.5);
+    display: block;
+    text-decoration: none;
+    transform-origin: 50% 100%;
+    animation: flotar var(--dur) ease-in-out var(--retraso) infinite alternate;
+    transition: scale 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .globo:hover, .globo:focus-visible, .item.abierto .globo { scale: 1.06; }
+  .globo:focus-visible { outline-offset: 6px; border-radius: 50%; }
+
+  @media (min-width: 768px) {
+    .item--izq .fecha { left: auto; right: 0.6rem; }
+    .item--izq .cuerda { left: auto; right: 7px; }
+    .item--izq .globo { left: auto; right: var(--X); }
+  }
+
+  @keyframes flotar {
+    from { translate: 0 0; rotate: -1.2deg; }
+    to { translate: 0 -9px; rotate: 1.4deg; }
+  }
+
+  /* ——— Vela ——— */
+  .vela {
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: 100%;
+    overflow: hidden;
+    background: var(--tono);
+    box-shadow: var(--sombra);
+  }
+  .vela :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .vela::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .globo--aerostatico .vela {
+    aspect-ratio: 1 / 1.08;
+    border-radius: 50% 50% 46% 46% / 54% 54% 46% 46%;
+    border: 3px solid var(--tono);
+  }
+  .globo--aerostatico .vela::after {
+    background:
+      radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.45), transparent 32%),
+      radial-gradient(circle at 50% 45%, transparent 58%, rgb(0 0 0 / 0.28));
+  }
+  .gajos {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: rgb(255 255 255 / 0.35);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .cesta, .hilo {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(var(--S) * 0.42);
+  }
+
+  .globo--burbuja .vela {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    top: calc(var(--S) * 0.08);
+  }
+  .globo--burbuja .vela::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 50%;
+    padding: 4px;
+    background: conic-gradient(from 200deg, #ff9a9e, #fad0c4, #a1c4fd, #c2e9fb, #d4fc79, #fbc2eb, #ff9a9e);
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.9;
+  }
+  .globo--burbuja .vela::after {
+    background:
+      radial-gradient(ellipse 22% 14% at 30% 22%, rgb(255 255 255 / 0.75), transparent 70%),
+      radial-gradient(circle at 50% 50%, transparent 62%, rgb(255 255 255 / 0.35) 72%, transparent 76%);
+  }
+  .globo--burbuja .hilo { height: calc(var(--S) * 0.42); }
+
+  .marca {
+    position: absolute;
+    top: 4%;
+    right: -6%;
+    z-index: 2;
+    background: var(--oro);
+    color: #3b2400;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+    white-space: nowrap;
+  }
+  .marca--dnf { background: #8d99ae; color: #fff; }
+
+  /* ——— Vista previa ——— */
+  .previa {
+    position: absolute;
+    z-index: 20;
+    width: 14rem;
+    padding: 0.75rem 0.9rem;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 6px;
+    transition: opacity 0.18s ease, translate 0.18s ease, visibility 0.18s;
+    pointer-events: none;
+    /* Escritorio: a la altura del globo, por el lado de fuera. */
+    bottom: calc(var(--S) * 0.55);
+    left: calc(var(--X) + var(--S) + 0.75rem);
+  }
+  .previa p { margin: 0; }
+  .previa__titulo { font-family: var(--serif); font-size: 1.1rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.3rem !important; }
+  .previa__datos { font-size: 0.875rem; color: var(--tinta-suave); }
+  .previa__marca { color: var(--acento); }
+  .previa__ir {
+    display: none;
+    margin-top: 0.6rem;
+    font-weight: 700;
+    color: var(--acento);
+    text-decoration: none;
+  }
+  @media (min-width: 768px) {
+    .item--izq .previa { left: auto; right: calc(var(--X) + var(--S) + 0.75rem); }
+  }
+  /* Pantallas medianas: no cabe al lado, va debajo de la cuerda. */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .previa { bottom: auto; top: 1.75rem; left: var(--X); }
+    .item--izq .previa { right: var(--X); }
+  }
+  @media (max-width: 767px) {
+    .previa { bottom: auto; top: 1.75rem; left: 0.5rem; width: min(16rem, 100vw - 3rem); }
+  }
+
+  .item:hover, .item:focus-within, .item.abierto { z-index: 10; }
+  .item:hover .previa, .item:focus-within .previa, .item.abierto .previa {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+  }
+  .item.abierto .previa { pointer-events: auto; }
+  .item.abierto .previa__ir { display: inline-block; }
+</style>

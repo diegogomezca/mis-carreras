@@ -1,0 +1,55 @@
+{
+  "fuente": "manual",
+  "parciales": [
+    {
+      "km": 1,
+      "distanciaM": 1000,
+      "tiempoS": 291
+    },
+    {
+      "km": 2,
+      "distanciaM": 1000,
+      "tiempoS": 286
+    },
+    {
+      "km": 3,
+      "distanciaM": 1000,
+      "tiempoS": 287
+    },
+    {
+      "km": 4,
+      "distanciaM": 1000,
+      "tiempoS": 289
+    },
+    {
+      "km": 5,
+      "distanciaM": 1000,
+      "tiempoS": 288
+    },
+    {
+      "km": 6,
+      "distanciaM": 1000,
+      "tiempoS": 302
+    },
+    {
+      "km": 7,
+      "distanciaM": 1000,
+      "tiempoS": 290
+    },
+    {
+      "km": 8,
+      "distanciaM": 1000,
+      "tiempoS": 284
+    },
+    {
+      "km": 9,
+      "distanciaM": 1000,
+      "tiempoS": 277
+    },
+    {
+      "km": 10,
+      "distanciaM": 1000,
+      "tiempoS": 278
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+---
+import type { Carrera } from '../lib/carreras.ts';
+import { urlCarrera } from '../lib/carreras.ts';
+import type { ResumenAno } from '../lib/resumen.ts';
+import { colocar } from '../lib/linea.ts';
+import { formatKm, formatRitmo } from '../lib/tiempo.ts';
+import Globo from './Globo.astro';
+
+interface Props {
+  resumen: ResumenAno;
+  lista: Carrera[];
+  estilo: 'aerostatico' | 'burbuja';
+  primera?: boolean;
+}
+const { resumen, lista, estilo, primera = false } = Astro.props;
+const { posiciones, alto, altoMovil } = colocar(
+  lista.map((c) => ({ id: c.id, fecha: c.datos.fecha, distanciaKm: c.datos.distanciaKm })),
+);
+const nombre = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+---
+
+<section class="ano" id={`ano-${resumen.ano}`} aria-labelledby={`titulo-${resumen.ano}`}>
+  <header class="cabecera">
+    <h2 class="numero" id={`titulo-${resumen.ano}`}>{resumen.ano}</h2>
+    <dl class="resumen">
+      <div><dt>Carreras</dt><dd>{resumen.carreras}</dd></div>
+      <div><dt>Kilómetros</dt><dd>{formatKm(resumen.km, 1)}</dd></div>
+      {
+        resumen.mejorRitmo && (
+          <div>
+            <dt>Mejor ritmo</dt>
+            <dd>
+              <a href={urlCarrera(resumen.mejorRitmo.id)} title={resumen.mejorRitmo.titulo}>
+                {formatRitmo(resumen.mejorRitmo.ritmoS)}<small>/km</small>
+              </a>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+    <p class="solo-lector">{nombre(resumen.carreras, 'carrera', 'carreras')} en {resumen.ano}:</p>
+  </header>
+
+  <ol class="cielo" style={`--alto:${alto};--alto-movil:${altoMovil}`}>
+    {
+      lista.map((carrera, i) => (
+        <Globo carrera={carrera} pos={posiciones[i]} estilo={estilo} prioritario={primera && i < 2} />
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .ano {
+    --eje: 50%;
+    --escala: 1;
+    position: relative;
+  }
+  @media (max-width: 767px) {
+    .ano { --eje: 1.25rem; --escala: 0.8; }
+  }
+  /* La línea del tiempo: empieza bajo el resumen del año y baja hasta el siguiente. */
+  .cielo::before {
+    content: '';
+    position: absolute;
+    top: -0.5rem;
+    bottom: -2rem;
+    left: var(--eje);
+    width: 3px;
+    translate: -50% 0;
+    background: var(--linea);
+    border-radius: 2px;
+  }
+
+  .cabecera {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 1rem;
+  }
+  .numero {
+    font-size: clamp(4rem, 14vw, 7.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--tinta);
+    background: linear-gradient(180deg, var(--acento), var(--oro));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .resumen {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .resumen div {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    padding: 0.3rem 0.9rem;
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+  .resumen dt { font-size: 0.75rem; color: var(--tinta-suave); text-transform: uppercase; letter-spacing: 0.04em; }
+  .resumen dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .resumen a { text-decoration: none; }
+  .resumen a:hover { text-decoration: underline; }
+  .resumen small { font-weight: 400; color: var(--tinta-suave); }
+
+  @media (max-width: 767px) {
+    .cabecera {
+      align-items: flex-start;
+      margin-inline: 0;
+      margin-left: calc(var(--eje) - 0.75rem);
+      padding: 2rem 0.75rem 0.75rem 0.25rem;
+    }
+    .resumen { justify-content: flex-start; }
+  }
+
+  .cielo {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    height: calc(var(--alto) * 1rem);
+  }
+  @media (max-width: 767px) {
+    .cielo { height: calc(var(--alto-movil) * 1rem); }
+  }
+</style>

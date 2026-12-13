@@ -1,0 +1,34 @@
+{
+  "name": "mis-carreras",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/validar.ts && astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "nueva-carrera": "node scripts/nueva-carrera.ts",
+    "validar": "node scripts/validar.ts",
+    "reprocesar": "node scripts/reprocesar.ts",
+    "ejemplos": "node scripts/generar-ejemplos.ts",
+    "comprobar": "tsc --noEmit -p . && vitest run && node scripts/validar.ts"
+  },
+  "dependencies": {
+    "astro": "^7.5.1",
+    "photoswipe": "^5.4.4"
+  },
+  "devDependencies": {
+    "@clack/prompts": "^1.9.0",
+    "@garmin/fitsdk": "^21.223.0",
+    "@types/node": "^26.6.12",
+    "fast-xml-parser": "^5.12.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22.23"
+  }
+}

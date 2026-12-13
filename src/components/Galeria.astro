@@ -1,0 +1,116 @@
+---
+// Galería de fotos de una carrera: miniaturas (WebP, carga diferida) y visor a pantalla completa.
+import type { ImageMetadata } from 'astro';
+import { Image, getImage } from 'astro:assets';
+
+interface Props {
+  fotos: ImageMetadata[];
+  titulo: string;
+}
+const { fotos, titulo } = Astro.props;
+
+const grandes = await Promise.all(
+  fotos.map((foto) => getImage({ src: foto, width: Math.min(foto.width, 2000), format: 'webp', quality: 80 })),
+);
+---
+
+{
+  fotos.length > 0 && (
+    <section class="galeria" aria-labelledby="titulo-galeria">
+      <h2 id="titulo-galeria">Fotos <span class="cuenta">{fotos.length}</span></h2>
+      <ul data-galeria>
+        {fotos.map((foto, i) => {
+          const grande = grandes[i];
+          return (
+            <li>
+              <a
+                href={grande.src}
+                data-pswp-width={grande.attributes.width}
+                data-pswp-height={grande.attributes.height}
+                aria-label={`Ver foto ${i + 1} de ${fotos.length} a pantalla completa`}
+              >
+                <Image
+                  src={foto}
+                  alt={`Foto ${i + 1} de ${titulo}`}
+                  widths={[320, 640]}
+                  sizes="(max-width: 600px) 50vw, 320px"
+                  format="webp"
+                  quality={70}
+                  loading="lazy"
+                />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )
+}
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  import 'photoswipe/style.css';
+
+  let visor: PhotoSwipeLightbox | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    const galeria = document.querySelector<HTMLElement>('[data-galeria]');
+    if (!galeria) return;
+    visor = new PhotoSwipeLightbox({
+      gallery: galeria,
+      children: 'a',
+      pswpModule: () => import('photoswipe'),
+      bgOpacity: 0.92,
+      showHideAnimationType: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'zoom',
+      closeTitle: 'Cerrar',
+      zoomTitle: 'Ampliar',
+      arrowPrevTitle: 'Anterior',
+      arrowNextTitle: 'Siguiente',
+      errorMsg: 'No se ha podido cargar la foto',
+      indexIndicatorSep: ' de ',
+    });
+    visor.init();
+  });
+  document.addEventListener('astro:before-swap', () => {
+    visor?.destroy();
+    visor = undefined;
+  });
+</script>
+
+<style>
+  .galeria { margin-top: 3rem; }
+  h2 { font-size: 1.75rem; margin-bottom: 1rem; }
+  .cuenta {
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    font-weight: 700;
+    vertical-align: middle;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 45%), 1fr));
+    gap: 0.75rem;
+  }
+  a {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    background: var(--borde);
+  }
+  a :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.35s ease;
+  }
+  a:hover :global(img), a:focus-visible :global(img) { scale: 1.05; }
+</style>

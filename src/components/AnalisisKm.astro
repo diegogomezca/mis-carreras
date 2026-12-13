@@ -1,0 +1,397 @@
+---
+// Análisis km a km: resumen automático, gráfico de ritmo y tabla de parciales.
+import type { Parciales } from '../lib/esquema.ts';
+import { analizar, type FilaParcial } from '../lib/analisis.ts';
+import { formatDiferencia, formatKm, formatRitmo, formatTiempo } from '../lib/tiempo.ts';
+
+interface Props {
+  parciales?: Parciales;
+  distanciaOficialKm: number;
+}
+const { parciales, distanciaOficialKm } = Astro.props;
+const a = parciales ? analizar(parciales.parciales) : undefined;
+
+// ——— Escala del gráfico: ritmo más rápido arriba. Las barras salen de la línea del ritmo medio. ———
+let escala = { min: 0, max: 1 };
+let marcas: number[] = [];
+if (a) {
+  const ritmos = a.filas.map((f) => f.ritmoS);
+  const min = Math.min(...ritmos, a.ritmoMedioS);
+  const max = Math.max(...ritmos, a.ritmoMedioS);
+  const margen = Math.max(4, (max - min) * 0.18);
+  escala = { min: min - margen, max: max + margen };
+  const rango = escala.max - escala.min;
+  const paso = [5, 10, 15, 20, 30, 60, 120].find((p) => rango / p <= 5) ?? 300;
+  for (let v = Math.ceil(escala.min / paso) * paso; v <= escala.max; v += paso) marcas.push(v);
+}
+/** Posición vertical (% desde arriba) de un ritmo. */
+const pos = (ritmoS: number) => ((ritmoS - escala.min) / (escala.max - escala.min)) * 100;
+const n = a?.filas.length ?? 0;
+const cadaCuanto = n <= 15 ? 1 : 5;
+
+const claseFila = (f: FilaParcial) =>
+  f.esMasRapido ? 'mas-rapido' : f.esMasLento ? 'mas-lento' : f.diferenciaS <= 0 ? 'rapido' : 'lento';
+const distanciaParcial = (f: FilaParcial) => (f.distanciaM >= 999 ? '' : `${formatKm(f.distanciaM / 1000, 2)} km`);
+
+const nombreSplit = { negative: 'Negative split', positive: 'Positive split', even: 'Ritmo constante' } as const;
+const explicacionSplit = {
+  negative: 'La segunda mitad fue más rápida que la primera.',
+  positive: 'La segunda mitad fue más lenta que la primera.',
+  even: 'Las dos mitades fueron casi iguales.',
+} as const;
+
+const diferenciaGps =
+  parciales?.distanciaRegistradaKm && Math.abs(parciales.distanciaRegistradaKm - distanciaOficialKm) / distanciaOficialKm > 0.005
+    ? parciales.distanciaRegistradaKm
+    : undefined;
+const etiquetaFuente = { gpx: 'archivo GPX', tcx: 'archivo TCX', fit: 'archivo FIT', manual: 'parciales escritos a mano' } as const;
+---
+
+<section class="analisis" aria-labelledby="titulo-analisis">
+  <h2 id="titulo-analisis">Análisis km a km</h2>
+  {
+    !a || !parciales ? (
+      <p class="sin-datos">No hay parciales de esta carrera.</p>
+    ) : (
+      <>
+        <div class="resumen">
+          <div class:list={['tarjeta', `split split--${a.tipoSplit}`]}>
+            <p class="tarjeta__titulo">{nombreSplit[a.tipoSplit]}</p>
+            <p class="tarjeta__valor">{formatDiferencia(a.diferenciaMitadesS)}</p>
+            <p class="tarjeta__nota">
+              {explicacionSplit[a.tipoSplit]} 1.ª mitad {formatTiempo(a.primeraMitadS)} · 2.ª mitad {formatTiempo(a.segundaMitadS)}
+            </p>
+          </div>
+          <div class="tarjeta tarjeta--rapido">
+            <p class="tarjeta__titulo">Km más rápido</p>
+            <p class="tarjeta__valor">
+              {formatRitmo(a.masRapido.ritmoS)}
+              <small>/km</small>
+            </p>
+            <p class="tarjeta__nota">
+              Km {a.masRapido.km} · {formatDiferencia(a.masRapido.diferenciaS)} respecto a la media
+            </p>
+          </div>
+          <div class="tarjeta tarjeta--lento">
+            <p class="tarjeta__titulo">Km más lento</p>
+            <p class="tarjeta__valor">
+              {formatRitmo(a.masLento.ritmoS)}
+              <small>/km</small>
+            </p>
+            <p class="tarjeta__nota">
+              Km {a.masLento.km} · {formatDiferencia(a.masLento.diferenciaS)} respecto a la media
+            </p>
+          </div>
+        </div>
+
+        <figure class="grafico">
+          <figcaption>
+            Ritmo por kilómetro. Hacia arriba, más rápido que la media; hacia abajo, más lento. Los datos exactos
+            están en la tabla.
+          </figcaption>
+          <div class="lienzo" style={`--n:${n}`} aria-hidden="true">
+            <div class="ejes">
+              {marcas.map((m) => (
+                <div class="marca" style={`--p:${pos(m)}%`}>
+                  <span>{formatRitmo(m)}</span>
+                </div>
+              ))}
+              <div class="media" style={`--p:${pos(a.ritmoMedioS)}%`}>
+                <span>media {formatRitmo(a.ritmoMedioS)}</span>
+              </div>
+            </div>
+            <ol class="barras">
+              {a.filas.map((f, i) => {
+                const arriba = Math.min(pos(f.ritmoS), pos(a.ritmoMedioS));
+                const abajo = Math.max(pos(f.ritmoS), pos(a.ritmoMedioS));
+                const borde = i < 2 ? 'izq' : i > n - 3 ? 'der' : '';
+                return (
+                  <li
+                    class:list={['col', claseFila(f), { corto: !f.cuenta }, borde && `borde-${borde}`]}
+                    style={`--arriba:${arriba}%;--abajo:${100 - abajo}%`}
+                  >
+                    <span class="barra" />
+                    {f.esMasRapido && <span class="etiqueta etiqueta--arriba">más rápido · {formatRitmo(f.ritmoS)}</span>}
+                    {f.esMasLento && <span class="etiqueta etiqueta--abajo">más lento · {formatRitmo(f.ritmoS)}</span>}
+                    {(f.km % cadaCuanto === 0 || f.km === 1) && <span class="km">{f.km}</span>}
+                    <span class="ayuda">
+                      <strong>Km {f.km}</strong> {distanciaParcial(f) && `(${distanciaParcial(f)})`}
+                      <br />
+                      {formatRitmo(f.ritmoS)} /km · {formatDiferencia(f.diferenciaS)}
+                      {f.desnivelPos !== undefined && (
+                        <>
+                          <br />↗ {f.desnivelPos} m · ↘ {f.desnivelNeg ?? 0} m
+                        </>
+                      )}
+                      {f.fcMedia !== undefined && (
+                        <>
+                          <br />♥ {f.fcMedia} ppm
+                        </>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <p class="eje-x" aria-hidden="true">kilómetro</p>
+        </figure>
+
+        <div class="tabla-envoltorio">
+          <table>
+            <caption class="solo-lector">Parciales kilómetro a kilómetro</caption>
+            <thead>
+              <tr>
+                <th scope="col">Km</th>
+                <th scope="col">Parcial</th>
+                <th scope="col">Ritmo</th>
+                <th scope="col">± media</th>
+                {a.hayDesnivel && <th scope="col">Desnivel</th>}
+                {a.hayFc && <th scope="col">FC</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {a.filas.map((f) => (
+                <tr class={f.esMasRapido ? 'fila-rapida' : f.esMasLento ? 'fila-lenta' : undefined}>
+                  <th scope="row">
+                    {f.km}
+                    {distanciaParcial(f) && <small> ({distanciaParcial(f)})</small>}
+                    {f.esMasRapido && <span class="insignia insignia--rapida">más rápido</span>}
+                    {f.esMasLento && <span class="insignia insignia--lenta">más lento</span>}
+                  </th>
+                  <td>{formatTiempo(f.tiempoS)}</td>
+                  <td>{formatRitmo(f.ritmoS)}</td>
+                  <td class={f.diferenciaS < -0.5 ? 'dif-rapida' : f.diferenciaS > 0.5 ? 'dif-lenta' : undefined}>
+                    {formatDiferencia(f.diferenciaS)}
+                  </td>
+                  {a.hayDesnivel && (
+                    <td>
+                      {f.desnivelPos !== undefined ? `↗ ${f.desnivelPos} · ↘ ${f.desnivelNeg ?? 0}` : '—'}
+                    </td>
+                  )}
+                  {a.hayFc && <td>{f.fcMedia ?? '—'}</td>}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{formatTiempo(a.tiempoS)}</td>
+                <td>{formatRitmo(a.ritmoMedioS)}</td>
+                <td />
+                {a.hayDesnivel && (
+                  <td>
+                    ↗ {a.filas.reduce((s, f) => s + (f.desnivelPos ?? 0), 0)} · ↘{' '}
+                    {a.filas.reduce((s, f) => s + (f.desnivelNeg ?? 0), 0)}
+                  </td>
+                )}
+                {a.hayFc && <td />}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <p class="fuente">
+          Datos de {etiquetaFuente[parciales.fuente]}.
+          {diferenciaGps && (
+            <>
+              {' '}
+              El reloj midió {formatKm(diferenciaGps, 2)} km frente a los {formatKm(distanciaOficialKm)} oficiales: los
+              parciales y su media usan la distancia del reloj; el tiempo y el ritmo de arriba, la oficial.
+            </>
+          )}
+        </p>
+      </>
+    )
+  }
+</section>
+
+<style>
+  .analisis {
+    --c-rapido: #2a9d8f;
+    --c-rapido-suave: #8fcfc6;
+    --c-lento: #d1495b;
+    --c-lento-suave: #eba1aa;
+    margin-top: 3rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .analisis {
+      --c-rapido: #4cc3b3;
+      --c-rapido-suave: #2b6f67;
+      --c-lento: #f0717f;
+      --c-lento-suave: #8a3c47;
+    }
+  }
+  h2 { font-size: 1.75rem; margin-bottom: 1rem; }
+  .sin-datos { color: var(--tinta-suave); }
+
+  /* ——— Resumen ——— */
+  .resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+  }
+  .tarjeta {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 0.9rem 1rem;
+    border-left: 5px solid var(--linea);
+  }
+  .tarjeta p { margin: 0; }
+  .tarjeta__titulo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tinta-suave); font-weight: 600; }
+  .tarjeta__valor { font-family: var(--serif); font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tarjeta__valor small { font-family: var(--sans); font-size: 0.875rem; font-weight: 400; color: var(--tinta-suave); }
+  .tarjeta__nota { font-size: 0.875rem; color: var(--tinta-suave); margin-top: 0.2rem !important; }
+  .tarjeta--rapido, .split--negative { border-left-color: var(--c-rapido); }
+  .tarjeta--lento, .split--positive { border-left-color: var(--c-lento); }
+
+  /* ——— Gráfico ——— */
+  .grafico { margin: 1.5rem 0 0; }
+  figcaption { font-size: 0.875rem; color: var(--tinta-suave); margin-bottom: 0.75rem; }
+  .lienzo {
+    position: relative;
+    height: clamp(12rem, 32vw, 16rem);
+    margin: 1.75rem 4rem 1.75rem 2.75rem;
+  }
+  .ejes { position: absolute; inset: 0; pointer-events: none; }
+  .marca, .media {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--p);
+    border-top: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+  }
+  .marca span, .media span {
+    position: absolute;
+    right: calc(100% + 0.4rem);
+    translate: 0 -50%;
+    font-size: 0.75rem;
+    color: var(--tinta-suave);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .media { border-top: 2px dashed var(--tinta); z-index: 2; }
+  .media span {
+    right: auto;
+    left: calc(100% + 0.4rem);
+    translate: 0 -50%;
+    text-align: left;
+    white-space: normal;
+    width: 3.5rem;
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--tinta);
+    background: var(--papel);
+    padding: 0 0.3rem;
+    border-radius: 4px;
+  }
+
+  .barras {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .col { position: relative; }
+  .barra {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    top: var(--arriba);
+    bottom: var(--abajo);
+    min-height: 2px;
+    max-width: 2.5rem;
+    margin-inline: auto;
+  }
+  .rapido .barra { background: var(--c-rapido-suave); border-radius: 4px 4px 0 0; }
+  .lento .barra { background: var(--c-lento-suave); border-radius: 0 0 4px 4px; }
+  .mas-rapido .barra { background: var(--c-rapido); border-radius: 4px 4px 0 0; }
+  .mas-lento .barra { background: var(--c-lento); border-radius: 0 0 4px 4px; }
+  .corto .barra {
+    background: repeating-linear-gradient(45deg, var(--borde) 0 3px, transparent 3px 6px);
+    outline: 1px dashed var(--tinta-suave);
+  }
+
+  .etiqueta {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--tinta);
+  }
+  .etiqueta--arriba { bottom: calc(100% - var(--arriba) + 0.3rem); }
+  .etiqueta--abajo { top: calc(100% - var(--abajo) + 0.3rem); }
+  .borde-izq .etiqueta { left: 0; translate: 0 0; }
+  .borde-der .etiqueta { left: auto; right: 0; translate: 0 0; }
+
+  .km {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--tinta-suave);
+    font-variant-numeric: tabular-nums;
+  }
+  .eje-x { text-align: center; font-size: 0.75rem; color: var(--tinta-suave); margin: -0.5rem 4rem 0 2.75rem; }
+
+  /* Ayuda al pasar el ratón: zona sensible = la columna entera. */
+  .col:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); border-radius: 4px; }
+  .ayuda {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 50%;
+    translate: -50% -100%;
+    width: max-content;
+    max-width: 13rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    box-shadow: var(--sombra);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  .col:nth-child(-n + 3) .ayuda { left: 0; translate: 0 -100%; }
+  .col:nth-last-child(-n + 3) .ayuda { left: auto; right: 0; translate: 0 -100%; }
+  .col:hover .ayuda { opacity: 1; visibility: visible; }
+
+  /* ——— Tabla ——— */
+  .tabla-envoltorio { overflow-x: auto; margin-top: 1rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--tarjeta); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+  th, td { padding: 0.5rem 0.9rem; text-align: right; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tinta-suave); border-bottom: 1px solid var(--borde); }
+  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--borde) 25%, transparent); }
+  tbody th { font-weight: 700; }
+  tbody th small { font-weight: 400; color: var(--tinta-suave); }
+  tfoot th, tfoot td { font-weight: 700; border-top: 2px solid var(--borde); }
+  .dif-rapida, .dif-lenta { font-weight: 600; }
+  .insignia {
+    margin-left: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .insignia--rapida { background: #1f7a6f; }
+  .insignia--lenta { background: #b23a4b; }
+
+  .fuente { font-size: 0.8125rem; color: var(--tinta-suave); margin-top: 0.75rem; }
+</style>

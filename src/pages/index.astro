@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import SeccionAno from '../components/SeccionAno.astro';
+import { config } from '../config.ts';
+import { obtenerAnos, obtenerCarreras } from '../lib/carreras.ts';
+import { formatKm } from '../lib/tiempo.ts';
+
+const anos = await obtenerAnos();
+const carreras = await obtenerCarreras();
+const kmTotales = carreras.reduce((s, c) => s + c.datos.distanciaKm, 0);
+const primerAno = anos.at(-1)?.ano;
+---
+
+<Base>
+  <header class="portada">
+    <div class="nubes" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h1>{config.titulo}</h1>
+    <p class="subtitulo">{config.subtitulo}</p>
+    {
+      carreras.length > 0 && (
+        <p class="totales">
+          <strong>{carreras.length}</strong> {carreras.length === 1 ? 'carrera' : 'carreras'} ·{' '}
+          <strong>{formatKm(kmTotales, 1)}</strong> km · desde <strong>{primerAno}</strong>
+        </p>
+      )
+    }
+  </header>
+
+  {
+    anos.length > 1 && (
+      <nav class="anos" aria-label="Ir a un año">
+        {anos.map((a) => <a href={`#ano-${a.ano}`}>{a.ano}</a>)}
+      </nav>
+    )
+  }
+
+  <main class="linea">
+    {
+      anos.length === 0 ? (
+        <p class="vacio">Todavía no hay carreras. Añade la primera con <code>npm run nueva-carrera</code>.</p>
+      ) : (
+        anos.map((a, i) => <SeccionAno resumen={a} lista={a.lista} estilo={config.estiloGlobo} primera={i === 0} />)
+      )
+    }
+  </main>
+</Base>
+
+<script>
+  // En pantallas táctiles el primer toque abre la vista previa y el segundo entra en la carrera.
+  const tactil = window.matchMedia('(hover: none)');
+  const cerrar = (salvo?: Element) =>
+    document.querySelectorAll('[data-globo].abierto').forEach((i) => i !== salvo && i.classList.remove('abierto'));
+
+  document.addEventListener('click', (e) => {
+    const objetivo = e.target as Element;
+    const item = objetivo.closest('[data-globo]');
+    if (!item) return cerrar();
+    if (objetivo.closest('.globo') && tactil.matches && !item.classList.contains('abierto')) {
+      e.preventDefault();
+      e.stopPropagation();
+      cerrar(item);
+      item.classList.add('abierto');
+    }
+  }, true); // en fase de captura: antes que el enrutador de Astro
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrar();
+  });
+</script>
+
+<style>
+  .portada {
+    position: relative;
+    text-align: center;
+    padding: clamp(3rem, 10vw, 6rem) 1rem 2rem;
+    overflow: hidden;
+  }
+  h1 {
+    font-size: clamp(2.75rem, 9vw, 5rem);
+    letter-spacing: -0.02em;
+  }
+  .subtitulo { margin: 0.5rem 0 0; color: var(--tinta-suave); font-size: 1.1rem; }
+  .totales { margin: 1.25rem 0 0; font-variant-numeric: tabular-nums; }
+
+  .nubes span {
+    position: absolute;
+    z-index: -1;
+    width: 14rem;
+    height: 4rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.7);
+    filter: blur(6px);
+    animation: deriva 40s linear infinite alternate;
+  }
+  .nubes span:nth-child(1) { top: 2rem; left: 6%; }
+  .nubes span:nth-child(2) { top: 7rem; right: 4%; width: 18rem; animation-duration: 55s; }
+  .nubes span:nth-child(3) { bottom: 1rem; left: 40%; width: 10rem; animation-duration: 47s; opacity: 0.6; }
+  @media (prefers-color-scheme: dark) {
+    .nubes span { background: rgb(255 255 255 / 0.07); }
+  }
+  @keyframes deriva { to { translate: 4rem 0; } }
+
+  .anos {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    gap: 0.4rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0.6rem 1rem;
+    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--cielo-2) 70%, transparent);
+  }
+  .anos a {
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--borde);
+    background: var(--tarjeta);
+  }
+  .anos a:hover { border-color: var(--acento); color: var(--acento); }
+
+  .linea {
+    width: min(68rem, 100%);
+    margin-inline: auto;
+    padding: 1rem 0 0;
+    overflow-x: clip;
+  }
+  :global(.ano) { scroll-margin-top: 3.5rem; }
+  .vacio { text-align: center; padding: 4rem 1rem; }
+</style>
